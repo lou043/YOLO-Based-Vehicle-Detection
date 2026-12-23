@@ -74,7 +74,7 @@ Compare all three runs:
 
 ```bash
 python3 src/compare_runs.py \
-  --runs runs/detect/runs/detect/traffic_baseline_adamw runs/detect/runs/detect/traffic_low_lr_adamw runs/detect/runs/detect/traffic_strong_aug_adamw \
+  --runs runs/archive_old/traffic_baseline_adamw runs/archive_old/traffic_low_lr_adamw runs/detect/runs/detect/traffic_strong_aug_adamw-2 \
   --output runs/evaluation/hyperparameter_comparison_adamw.csv
 ```
 
