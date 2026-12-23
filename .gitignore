@@ -1,0 +1,33 @@
+# Python and macOS
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+venv/
+
+# Local secrets and environment files
+.env
+*.env
+
+# Datasets and labels (do not commit large or restricted data)
+data/
+dataset/
+src/UA-DETRAC-DATASET-10K-1/images/
+src/UA-DETRAC-DATASET-10K-1/labels/
+src/UA-DETRAC-DATASET-10K-1/train/
+src/UA-DETRAC-DATASET-10K-1/valid/
+src/UA-DETRAC-DATASET-10K-1/test/
+src/UA-DETRAC-DATASET-10K-1/*.cache
+src/UA-DETRAC-DATASET-10K-1/*.zip
+
+# Model weights
+*.pt
+*.onnx
+*.engine
+
+# Generated experiments and report artifacts
+runs/
+outputs/
+*.docx
+*.pdf
+*.zip

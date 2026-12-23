@@ -1,0 +1,13 @@
+names:
+- car
+- heavy
+nc: 2
+roboflow:
+  license: Private
+  project: ua-detrac-dataset-10k-ct1zb
+  url: https://universe.roboflow.com/traffic-gih9c/ua-detrac-dataset-10k-ct1zb/dataset/1
+  version: 1
+  workspace: traffic-gih9c
+test: ../test/images
+train: ../train/images
+val: ../valid/images
