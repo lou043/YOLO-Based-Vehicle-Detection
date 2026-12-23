@@ -8,13 +8,13 @@ Use only data and results produced by your own experiments. Do not copy the exam
 
 ## 1. Environment
 
-Python 3.10+ is recommended. A CUDA GPU is helpful but not required.
+Python 3.9+ is supported. CUDA is not required; this project was run on Apple MPS.
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
 ```
 
 ## 2. Dataset layout
@@ -36,17 +36,17 @@ If the dataset uses `valid/` rather than `val/`, either rename that folder or pa
 ## 3. Prepare and validate the dataset
 
 ```bash
-python src/prepare_dataset.py \
-  --root data/traffic \
-  --names car bus truck motorcycle
+python3 src/prepare_dataset.py \
+  --root src/UA-DETRAC-DATASET-10K-1 \
+  --names car heavy
 ```
 
-This writes `data/traffic/data.yaml`, checks missing labels, malformed boxes, and class IDs, and prints the class distribution. Adjust `--names` to match the actual dataset annotation order.
+The experiment uses two classes, `car` and `heavy`, from the downloaded UA-DETRAC-derived export. Do not replace these with four classes unless you use a different dataset.
 
 ## 4. Train three baseline configurations
 
 ```bash
-python src/train.py --data data/traffic/data.yaml --model yolov8n.pt --epochs 50 --device 0
+python3 src/train.py --data ./src/UA-DETRAC-DATASET-10K-1/data.yaml --model yolov8n.pt --epochs 10 --imgsz 320 --batch 4 --device mps
 ```
 
 The script runs three controlled configurations:
@@ -55,17 +55,17 @@ The script runs three controlled configurations:
 |---|---|
 | `baseline` | default learning rate and augmentation |
 | `low_lr` | lower initial learning rate |
-| `strong_aug` | stronger mosaic/mixup augmentation |
+| `strong_aug` | mixup 0.15, rotation 8 degrees, scale 0.7 |
 
-For a CPU test, use `--device cpu --epochs 3 --imgsz 320` first. For the final experiment, keep the same seed, image size, epoch count, and hardware across all three runs.
+Use `--only strong_aug` to run one configuration without repeating the other two. Keep the seed, image size, epoch count, optimizer, and hardware matched when comparing runs.
 
 ## 5. Evaluate the best model
 
 ```bash
-python src/evaluate.py \
-  --weights runs/detect/traffic_baseline/weights/best.pt \
-  --data data/traffic/data.yaml \
-  --project runs/evaluation --name baseline
+python3 src/evaluate.py \
+  --weights runs/detect/runs/detect/traffic_baseline_10ep_adamw/weights/best.pt \
+  --data ./src/UA-DETRAC-DATASET-10K-1/data.yaml \
+  --project runs/evaluation --name baseline-10ep --device mps
 ```
 
 Ultralytics saves precision, recall, mAP@0.5, mAP@0.5:0.95, PR curves, and a confusion matrix. The script also writes a compact `metrics.json`.
@@ -73,9 +73,9 @@ Ultralytics saves precision, recall, mAP@0.5, mAP@0.5:0.95, PR curves, and a con
 Compare all three runs:
 
 ```bash
-python src/compare_runs.py \
-  --runs runs/detect/traffic_baseline runs/detect/traffic_low_lr runs/detect/traffic_strong_aug \
-  --output runs/evaluation/hyperparameter_comparison.csv
+python3 src/compare_runs.py \
+  --runs runs/detect/runs/detect/traffic_baseline_adamw runs/detect/runs/detect/traffic_low_lr_adamw runs/detect/runs/detect/traffic_strong_aug_adamw \
+  --output runs/evaluation/hyperparameter_comparison_adamw.csv
 ```
 
 ## 6. Robustness experiments
@@ -83,12 +83,12 @@ python src/compare_runs.py \
 The script creates perturbed copies of the validation set using Gaussian noise, fog-like veil, and brightness reduction, then evaluates the same weights on each condition.
 
 ```bash
-python src/robustness.py \
-  --weights runs/detect/traffic_baseline/weights/best.pt \
-  --data data/traffic/data.yaml \
-  --val-images data/traffic/images/val \
-  --val-labels data/traffic/labels/val \
-  --output runs/robustness
+python3 src/robustness.py \
+  --weights runs/detect/runs/detect/traffic_baseline_10ep_adamw/weights/best.pt \
+  --data ./src/UA-DETRAC-DATASET-10K-1/data.yaml \
+  --val-images ./src/UA-DETRAC-DATASET-10K-1/valid/images \
+  --val-labels ./src/UA-DETRAC-DATASET-10K-1/valid/labels \
+  --output runs/robustness_10ep --device mps
 ```
 
 It writes `robustness_metrics.csv` and computes the absolute and relative mAP decline from the clean validation set. Interpret large declines as operational risk, not merely as a lower score.
@@ -104,10 +104,19 @@ pip install grad-cam
 Then generate heatmaps for representative images:
 
 ```bash
-python src/gradcam.py \
-  --weights runs/detect/traffic_baseline/weights/best.pt \
-  --images data/traffic/images/val/*.jpg \
-  --output runs/interpretability
+python3 src/gradcam_class_score.py \
+  --weights runs/detect/runs/detect/traffic_baseline_10ep_adamw/weights/best.pt \
+  --images ./src/UA-DETRAC-DATASET-10K-1/valid/images/*.jpg \
+  --output runs/interpretability_class_score
+```
+
+Generate side-by-side clean/noise/fog/low-light examples:
+
+```bash
+python3 src/save_perturbed_examples.py \
+  --weights runs/detect/runs/detect/traffic_baseline_10ep_adamw/weights/best.pt \
+  --images ./src/UA-DETRAC-DATASET-10K-1/valid/images/*.jpg \
+  --output results/perturbation_examples
 ```
 
 Inspect whether activation is concentrated on vehicle pixels or on road markings, sky, shadows, construction barriers, and other background cues. Select at least three correct detections and three failure cases for the report.
@@ -122,7 +131,8 @@ Record the generated files rather than manually inventing values:
 - `runs/detect/*/results.png`: loss and metric curves.
 - `runs/detect/*/confusion_matrix.png`: confusion matrix.
 - `runs/detect/*/PR_curve.png`: PR curve.
-- `runs/interpretability/*.jpg`: Grad-CAM examples.
+- `runs/interpretability_class_score/*.jpg`: class-score Grad-CAM examples.
+- `results/perturbation_examples/*.jpg`: side-by-side perturbation examples.
 
 ## 9. Academic interpretation checklist
 
