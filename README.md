@@ -46,10 +46,10 @@ The experiment uses two classes, `car` and `heavy`, from the downloaded UA-DETRA
 ## 4. Train three baseline configurations
 
 ```bash
-python3 src/train.py --data ./src/UA-DETRAC-DATASET-10K-1/data.yaml --model yolov8n.pt --epochs 10 --imgsz 320 --batch 4 --device mps
+python3 src/train.py --data ./src/UA-DETRAC-DATASET-10K-1/data.yaml --model yolov8n.pt --epochs 5 --imgsz 320 --batch 4 --device mps
 ```
 
-The script runs three controlled configurations:
+The command above runs the matched five-epoch comparison used in the report. The script runs three controlled configurations:
 
 | Run | Main change |
 |---|---|
@@ -58,6 +58,8 @@ The script runs three controlled configurations:
 | `strong_aug` | mixup 0.15, rotation 8 degrees, scale 0.7 |
 
 Use `--only strong_aug` to run one configuration without repeating the other two. Keep the seed, image size, epoch count, optimizer, and hardware matched when comparing runs.
+
+The final headline model was trained separately with the baseline configuration for 10 epochs. The checked-in evaluation artifacts for that run are named `traffic_baseline_10ep_adamw`.
 
 ## 5. Evaluate the best model
 
@@ -104,7 +106,7 @@ pip install grad-cam
 Then generate heatmaps for representative images:
 
 ```bash
-python3 src/gradcam_class_score.py \
+python3 src/gradcam.py \
   --weights runs/detect/runs/detect/traffic_baseline_10ep_adamw/weights/best.pt \
   --images ./src/UA-DETRAC-DATASET-10K-1/valid/images/*.jpg \
   --output runs/interpretability_class_score
